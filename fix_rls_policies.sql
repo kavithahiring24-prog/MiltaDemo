@@ -1,6 +1,6 @@
 -- ============================================================
 -- FIX: Drop old policies and recreate with proper auth check
--- Run this in Supabase Dashboard > SQL Editor
+-- Run this in your SQL editor > SQL Editor
 -- ============================================================
 
 -- Drop existing policies (may error if they don't exist - that's OK)

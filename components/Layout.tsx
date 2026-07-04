@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ViewState } from '../types';
+import { ViewState, UserRole } from '../types';
 import {
     LayoutDashboard,
     Receipt,
@@ -18,6 +18,7 @@ interface LayoutProps {
     onLogout: () => void;
     children: React.ReactNode;
     notificationCount: number;
+    userRole: UserRole;
 }
 
 const Layout: React.FC<LayoutProps> = ({
@@ -25,7 +26,8 @@ const Layout: React.FC<LayoutProps> = ({
     onChangeView,
     onLogout,
     children,
-    notificationCount
+    notificationCount,
+    userRole
 }) => {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -56,7 +58,7 @@ const Layout: React.FC<LayoutProps> = ({
                         </div>
                         <div>
                             <h1 className="font-bold text-lg text-slate-800 tracking-tight">Crumb & Co.</h1>
-                            <p className="text-xs text-slate-400 font-medium">Admin Dashboard</p>
+                            <p className="text-xs text-slate-400 font-medium">{userRole === UserRole.ADMIN ? 'Admin Dashboard' : 'Employee Dashboard'}</p>
                         </div>
                     </div>
                 </div>
@@ -66,7 +68,9 @@ const Layout: React.FC<LayoutProps> = ({
                     <NavItem view={ViewState.BILLING} icon={Receipt} label="POS & Billing" />
                     <NavItem view={ViewState.INVENTORY} icon={Package} label="Menu & Stock" />
                     <NavItem view={ViewState.CUSTOMERS} icon={Users} label="Customers & CRM" />
-                    <NavItem view={ViewState.USERS} icon={Users} label="Admin Users" />
+                    {userRole === UserRole.ADMIN && (
+                      <NavItem view={ViewState.USERS} icon={Users} label="User Management" />
+                    )}
                 </nav>
 
                 <div className="p-4 border-t border-slate-100">
@@ -105,7 +109,9 @@ const Layout: React.FC<LayoutProps> = ({
                     <NavItem view={ViewState.BILLING} icon={Receipt} label="POS & Billing" />
                     <NavItem view={ViewState.INVENTORY} icon={Package} label="Menu & Stock" />
                     <NavItem view={ViewState.CUSTOMERS} icon={Users} label="Customers & CRM" />
-                    <NavItem view={ViewState.USERS} icon={Users} label="Admin Users" />
+                    {userRole === UserRole.ADMIN && (
+                      <NavItem view={ViewState.USERS} icon={Users} label="User Management" />
+                    )}
                 </nav>
                 <div className="p-4 border-t border-slate-100">
                     <button
@@ -134,7 +140,7 @@ const Layout: React.FC<LayoutProps> = ({
                             {currentView === ViewState.BILLING && 'New Sale'}
                             {currentView === ViewState.INVENTORY && 'Menu & Stock'}
                             {currentView === ViewState.CUSTOMERS && 'Customers'}
-                            {currentView === ViewState.USERS && 'Admin Users'}
+                            {currentView === ViewState.USERS && 'User Management'}
                         </h2>
                     </div>
 
@@ -148,7 +154,7 @@ const Layout: React.FC<LayoutProps> = ({
                             </button>
                         </div>
                         <div className="h-8 w-8 bg-amber-100 rounded-full flex items-center justify-center text-amber-700 font-bold text-sm border border-amber-200">
-                            A
+                            {userRole === UserRole.EMPLOYEE ? 'E' : 'A'}
                         </div>
                     </div>
                 </header>

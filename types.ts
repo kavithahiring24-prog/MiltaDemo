@@ -7,6 +7,11 @@ export enum ViewState {
   USERS = 'USERS',
 }
 
+export enum UserRole {
+  ADMIN = 'admin',
+  EMPLOYEE = 'employee',
+}
+
 export interface Product {
   id: string;
   name: string;

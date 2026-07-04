@@ -13,11 +13,12 @@ import {
   addCustomer as apiAddCustomer,
   createSale as apiCreateSale
 } from './services/supabaseService';
-import { ViewState, Product, SaleRecord, CartItem, Customer, DailyStat } from './types';
+import { ViewState, Product, SaleRecord, CartItem, Customer, DailyStat, UserRole } from './types';
 import { MOCK_DAILY_STATS } from './constants';
 
 
 import Dashboard from './components/Dashboard';
+import EmployeeDashboard from './components/EmployeeDashboard';
 import Billing from './components/Billing';
 import Inventory from './components/Inventory';
 import Customers from './components/Customers';
@@ -27,7 +28,7 @@ import Layout from "./components/Layout";
 import { Lock, User, Loader2 } from 'lucide-react';
 
 // Login Component
-const Login = ({ onLogin }: { onLogin: () => void }) => {
+const Login = ({ onLogin }: { onLogin: (role: UserRole) => void }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -39,9 +40,14 @@ const Login = ({ onLogin }: { onLogin: () => void }) => {
     setLoading(true);
     try {
       // Demo login for testing - accept "admin" or any email starting with "admin"
-      const isDemo = username === 'admin' || username.startsWith('admin@');
-      if (isDemo && password === 'demo') {
-        onLogin();
+      const isAdminDemo = username === 'admin' || username.startsWith('admin@');
+      const isEmployeeDemo = username === 'employee' || username.startsWith('employee@');
+      if (isAdminDemo && password === 'demo') {
+        onLogin(UserRole.ADMIN);
+        return;
+      }
+      if (isEmployeeDemo && password === 'demo') {
+        onLogin(UserRole.EMPLOYEE);
         return;
       }
 
@@ -57,7 +63,9 @@ const Login = ({ onLogin }: { onLogin: () => void }) => {
         setLoading(false);
         return;
       }
-      onLogin();
+      const { data } = await getUser();
+      const role = data.user?.user_metadata?.role === 'employee' ? UserRole.EMPLOYEE : UserRole.ADMIN;
+      onLogin(role);
 
     } catch (err: any) {
       setError(err?.message || 'Unexpected error during authentication.');
@@ -110,7 +118,8 @@ const Login = ({ onLogin }: { onLogin: () => void }) => {
 
           <div className="bg-amber-50 border border-amber-200 p-3 rounded-lg">
             <p className="text-xs font-medium text-amber-900">Demo Credentials:</p>
-            <p className="text-xs text-amber-800">Email: <code className="font-mono bg-white px-1 py-0.5 rounded">admin</code></p>
+            <p className="text-xs text-amber-800">Admin Email: <code className="font-mono bg-white px-1 py-0.5 rounded">admin</code></p>
+            <p className="text-xs text-amber-800">Employee Email: <code className="font-mono bg-white px-1 py-0.5 rounded">employee</code></p>
             <p className="text-xs text-amber-800">Password: <code className="font-mono bg-white px-1 py-0.5 rounded">demo</code></p>
           </div>
 
@@ -129,6 +138,7 @@ const Login = ({ onLogin }: { onLogin: () => void }) => {
 
 const App: React.FC = () => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [userRole, setUserRole] = useState<UserRole | null>(null);
   const [currentView, setCurrentView] = useState<ViewState>(ViewState.DASHBOARD);
 
   // Data State
@@ -145,6 +155,8 @@ const App: React.FC = () => {
     getUser().then(({ data }) => {
       if (data.user) {
         setIsLoggedIn(true);
+        const role = data.user.user_metadata?.role === 'employee' ? UserRole.EMPLOYEE : UserRole.ADMIN;
+        setUserRole(role);
       }
     });
   }, []);
@@ -173,6 +185,12 @@ const App: React.FC = () => {
       fetchData();
     }
   }, [isLoggedIn]);
+
+  useEffect(() => {
+    if (userRole === UserRole.EMPLOYEE && currentView === ViewState.USERS) {
+      setCurrentView(ViewState.DASHBOARD);
+    }
+  }, [userRole, currentView]);
 
   useEffect(() => {
     // Calculate notifications based on low stock
@@ -250,7 +268,10 @@ const App: React.FC = () => {
   };
 
   if (!isLoggedIn) {
-    return <Login onLogin={() => setIsLoggedIn(true)} />;
+    return <Login onLogin={(role) => {
+      setUserRole(role);
+      setIsLoggedIn(true);
+    }} />;
   }
 
   if (isLoadingData && products.length === 0) {
@@ -272,14 +293,20 @@ const App: React.FC = () => {
         try {
           if (supabase) await supabaseSignOut();
         } catch (err) {
-          console.warn('Supabase sign-out failed:', err);
+          console.warn('Sign-out failed:', err);
         }
         setIsLoggedIn(false);
+        setUserRole(null);
       }}
       notificationCount={notificationCount}
+      userRole={userRole ?? UserRole.ADMIN}
     >
       {currentView === ViewState.DASHBOARD && (
-        <Dashboard sales={sales} products={products} dailyStats={MOCK_DAILY_STATS} />
+        userRole === UserRole.EMPLOYEE ? (
+          <EmployeeDashboard sales={sales} products={products} dailyStats={MOCK_DAILY_STATS} />
+        ) : (
+          <Dashboard sales={sales} products={products} dailyStats={MOCK_DAILY_STATS} />
+        )
       )}
       {currentView === ViewState.BILLING && (
         <Billing
@@ -304,6 +331,7 @@ const App: React.FC = () => {
           onAddProduct={handleAddProduct}
           onUpdateProduct={handleUpdateProduct}
           onDeleteProduct={handleDeleteProduct}
+          canEdit={userRole === UserRole.ADMIN}
         />
       )}
     </Layout>

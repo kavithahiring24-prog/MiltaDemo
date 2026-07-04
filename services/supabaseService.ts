@@ -1,4 +1,5 @@
-import { supabase } from './supabaseClient';
+import { createClient } from '@supabase/supabase-js';
+import { supabase, supabaseUrl, supabaseAnonKey } from './supabaseClient';
 export { supabase };
 import { Product, SaleRecord, Customer, CartItem } from '../types';
 
@@ -207,16 +208,30 @@ export const getAdminUsers = async () => {
 };
 
 export const createAdminUser = async (email: string, password: string, userMetadata?: any) => {
-    if (!supabase) throw new Error('Supabase not initialized');
-    
-    // Use the admin API to create a user
-    const { data, error } = await supabase.auth.admin.createUser({
+    if (!supabase || !supabaseUrl || !supabaseAnonKey) {
+        throw new Error('Supabase not initialized');
+    }
+
+    // NOTE: supabase.auth.admin.createUser() needs the service_role key, which must
+    // never be exposed to the browser — with the anon key it fails with "User not
+    // allowed". Instead we use the standard signUp flow (allowed with the anon key)
+    // on an *isolated* client so the current admin's session isn't replaced by the
+    // newly created user's session.
+    const isolated = createClient(supabaseUrl, supabaseAnonKey, {
+        auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+        },
+    });
+
+    const { data, error } = await isolated.auth.signUp({
         email,
         password,
-        email_confirm: true,
-        user_metadata: userMetadata || { role: 'admin' }
+        options: {
+            data: userMetadata || { role: 'employee' },
+        },
     });
-    
+
     if (error) throw error;
     return data.user;
 };

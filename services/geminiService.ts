@@ -9,10 +9,10 @@ try {
   if (GEMINI_API_KEY) {
     genAI = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
   } else {
-    console.warn("Gemini API Key missing (VITE_GEMINI_API_KEY). AI features will be disabled.");
+    console.warn("AI API key missing (VITE_GEMINI_API_KEY). AI features will be disabled.");
   }
 } catch (error) {
-  console.error("Failed to initialize Gemini:", error);
+  console.error("Failed to initialize AI service:", error);
 }
 
 export const generateBakeryInsights = async (

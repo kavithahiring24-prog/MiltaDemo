@@ -1,4 +1,5 @@
 import React from 'react';
+// @ts-ignore: Could not find declaration file for module 'react-dom/client'
 import ReactDOM from 'react-dom/client';
 import App from './App';
 

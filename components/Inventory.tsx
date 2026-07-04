@@ -7,11 +7,12 @@ interface InventoryProps {
   onAddProduct: (product: Omit<Product, 'id'>) => void;
   onUpdateProduct: (product: Product) => void;
   onDeleteProduct: (id: string) => void;
+  canEdit?: boolean;
 }
 
 type SortField = 'name' | 'profit' | 'stock' | 'price';
 
-const Inventory: React.FC<InventoryProps> = ({ products, onAddProduct, onUpdateProduct, onDeleteProduct }) => {
+const Inventory: React.FC<InventoryProps> = ({ products, onAddProduct, onUpdateProduct, onDeleteProduct, canEdit = true }) => {
   const [sortField, setSortField] = useState<SortField>('profit');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -129,13 +130,19 @@ const Inventory: React.FC<InventoryProps> = ({ products, onAddProduct, onUpdateP
           <h3 className="text-lg font-bold text-slate-800">Menu & Stock List</h3>
           <p className="text-sm text-slate-500">Manage your product offerings and inventory levels.</p>
         </div>
-        <button 
-          onClick={openAddModal}
-          className="w-full md:w-auto bg-slate-900 text-white px-5 py-3 rounded-xl font-medium hover:bg-slate-800 transition-colors shadow-lg shadow-slate-200 flex items-center justify-center gap-2"
-        >
-          <Plus size={18} />
-          Add Item
-        </button>
+        {canEdit ? (
+          <button 
+            onClick={openAddModal}
+            className="w-full md:w-auto bg-slate-900 text-white px-5 py-3 rounded-xl font-medium hover:bg-slate-800 transition-colors shadow-lg shadow-slate-200 flex items-center justify-center gap-2"
+          >
+            <Plus size={18} />
+            Add Item
+          </button>
+        ) : (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+            Employee access: view only
+          </div>
+        )}
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -196,22 +203,26 @@ const Inventory: React.FC<InventoryProps> = ({ products, onAddProduct, onUpdateP
                       )}
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        <button 
-                          onClick={() => openEditModal(product)}
-                          className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                          title="Edit"
-                        >
-                          <Pencil size={16} />
-                        </button>
-                        <button 
-                          onClick={() => handleDeleteClick(product.id, product.name)}
-                          className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                          title="Delete"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      </div>
+                      {canEdit ? (
+                        <div className="flex items-center justify-end gap-2">
+                          <button 
+                            onClick={() => openEditModal(product)}
+                            className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            title="Edit"
+                          >
+                            <Pencil size={16} />
+                          </button>
+                          <button 
+                            onClick={() => handleDeleteClick(product.id, product.name)}
+                            className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            title="Delete"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-sm text-slate-500">View only</span>
+                      )}
                     </td>
                   </tr>
                 );
